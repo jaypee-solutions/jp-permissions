@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-16
+* **Migration**: Updated all 11 concepts to OKF v0.3 with named source footnotes and refreshed indexes. Retained original timestamps and verification caveats.
+
 ## 2026-10-28
 * **Update**: Added page slug-change redirect behavior to `concepts/page-write-paths.md`.
 * **Creation**: Added `concepts/target-site-profile.md` with confirmed scale and default plugin stack.
