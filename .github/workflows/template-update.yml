@@ -6,10 +6,9 @@
 # opens a PR that goes through full CI (lint, tests, build + verify-scoped-bundle)
 # before it can merge.
 #
-# Requires a repo or org secret TEMPLATE_UPDATE_TOKEN: a token with
-# contents:write + pull-requests:write on this repo and contents:read on the
-# private wp-plugin-template repo. Using it (not GITHUB_TOKEN) is what lets the
-# opened PR trigger CI — so GITHUB_TOKEN itself stays read-only (below).
+# TEMPLATE_UPDATE_TOKEN needs Contents read on the private template and
+# Contents, Pull requests and Workflows write on this plugin. The external
+# branch push (unlike GITHUB_TOKEN) triggers the plugin's push CI.
 name: Template update
 
 on:
@@ -29,46 +28,48 @@ concurrency:
 
 jobs:
   copier-update:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
-          # Always update from the default branch, even on manual dispatch from
-          # another ref, so the PR is never based on a stale branch's state.
           ref: ${{ github.event.repository.default_branch }}
-          token: ${{ secrets.TEMPLATE_UPDATE_TOKEN }}
+          persist-credentials: false
           fetch-depth: 0
+
+      - name: Fetch private template
+        env:
+          GH_TOKEN: ${{ secrets.TEMPLATE_UPDATE_TOKEN }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo '::error::Set the TEMPLATE_UPDATE_TOKEN Actions secret on this plugin.'
+            exit 1
+          fi
+          src="$(bash .github/scripts/template-src-url.sh)"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            clone --bare "$src" "$RUNNER_TEMP/template.git"
 
       - uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
       - name: Install copier
-        # Pinned to a major range for deterministic updates; Copier majors can
-        # change update behaviour.
         run: pipx install "copier>=9,<10"
-
 
       - name: Configure git identity
         run: |
           git config user.name "template-update[bot]"
           git config user.email "support@jaypee.solutions"
 
-      - name: copier update
-        # Token exists only in this step's process env (GIT_CONFIG_*), scoped
-        # to the exact template URL; nothing is written to any git config file.
-        env:
-          TEMPLATE_UPDATE_TOKEN: ${{ secrets.TEMPLATE_UPDATE_TOKEN }}
-        run: |
-          src="$(bash .github/scripts/template-src-url.sh)"
-          export GIT_CONFIG_COUNT=1
-          export GIT_CONFIG_KEY_0="url.https://x-access-token:${TEMPLATE_UPDATE_TOKEN}@${src#https://}.insteadOf"
-          export GIT_CONFIG_VALUE_0="$src"
-          copier update --defaults --trust --skip-tasks
+      - name: Apply newer stable template
+        id: update
+        run: bash .github/scripts/template-update.sh "$RUNNER_TEMP/template.git"
 
       - name: Open PR
-        uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
+        if: steps.update.outputs.updated == 'true'
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
+          # The action configures its own Git authentication for fetch and push.
           token: ${{ secrets.TEMPLATE_UPDATE_TOKEN }}
           base: ${{ github.event.repository.default_branch }}
           branch: chore/template-update
