@@ -4,6 +4,12 @@
   "prHourlyLimit": 5,
   "packageRules": [
     {
+      "description": "Template update runs Copier; an answers-only bump would skip the actual migration.",
+      "matchManagers": ["copier"],
+      "matchFileNames": ["/^\\.copier-answers\\.yml$/"],
+      "enabled": false
+    },
+    {
       "description": "Hold the WordPress test library on PHPUnit 9 until its compatibility is intentionally upgraded.",
       "matchPackageNames": ["phpunit/phpunit"],
       "allowedVersions": "<10"
