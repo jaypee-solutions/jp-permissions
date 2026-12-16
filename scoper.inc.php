@@ -126,7 +126,7 @@ return [
          * PucFactory::buildUpdateChecker() rebuilds those keys at runtime by
          * concatenation. php-scoper cannot follow that concatenation, so its
          * unprefixed lookup disagrees with the prefixed registration literal in
-         * load-v5pX.php and PUC terminates with E_USER_ERROR.
+         * load-v6pX.php and PUC terminates with E_USER_ERROR.
          *
          * The keys are identifiers, not class references, and must stay
          * unprefixed. The corresponding ::class values remain scoped.

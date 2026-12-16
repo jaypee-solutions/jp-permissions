@@ -1,17 +1,15 @@
 node_modules/
-vendor/
-build/
-playwright-report/
-test-results/
-.wp-env/
-.phpunit.cache/
+/vendor/
+/build/
+/playwright-report/
+/test-results/
+/.wp-env/
+/.phpunit.cache/
 .phpunit.result.cache
 languages/*.mo
 *.log
 .DS_Store
-
-
-# APM dependencies
 apm_modules/
-# APM-deployed skills, recreated by `apm install`
-.agents/
+/.apm-local/
+/.agents/
+/tests/e2e/zz-*.spec.ts

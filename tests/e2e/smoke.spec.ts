@@ -1,23 +1,8 @@
 import { test, expect, type Page } from './support/fixtures';
 import type { APIRequestContext } from '@playwright/test';
+import { login, loginAs } from './support/auth';
 
-const ADMIN_USER = process.env.WP_ADMIN_USER ?? 'admin';
-const ADMIN_PASS = process.env.WP_ADMIN_PASS ?? 'password';
 const FB_USER = 'fb';
-
-// Typing into wp-login.php races its autofocus script, which can clear the
-// password field; post the form through the browser context's cookie jar instead.
-async function loginAs( page: Page, username: string, password = 'password' ): Promise<void> {
-	await page.context().clearCookies();
-	await page.request.get( '/wp-login.php' );
-	const response = await page.request.post( '/wp-login.php', {
-		form: { log: username, pwd: password, 'wp-submit': 'Log In', testcookie: '1' },
-		maxRedirects: 0,
-	} );
-	expect( response.status(), `login as ${ username }` ).toBe( 302 );
-	await page.goto( '/wp-admin/' );
-	await expect( page ).toHaveURL( /wp-admin/ );
-}
 
 type RestPage = { id: number; parent: number; title: { rendered: string } };
 
@@ -43,7 +28,7 @@ async function addSubpageFromTraining( page: Page ): Promise<void> {
 
 test.describe( 'Page Branches browser flows', () => {
 	test( 'E2E-1: Branch Editor creates and publishes a subpage under Training', async ( { page } ) => {
-		await loginAs( page, FB_USER );
+		await loginAs( page, FB_USER, 'password' );
 		await addSubpageFromTraining( page );
 		const title = page.frameLocator( 'iframe' ).locator( '.wp-block-post-title' );
 		await expect( title ).toBeVisible();
@@ -62,9 +47,9 @@ test.describe( 'Page Branches browser flows', () => {
 	} );
 
 	test( 'E2E-2: Branch Editor cannot edit Tennis', async ( { page } ) => {
-		await loginAs( page, ADMIN_USER, ADMIN_PASS );
+		await login( page );
 		const tennis = await publishedPage( page.request, 'Tennis' );
-		await loginAs( page, FB_USER );
+		await loginAs( page, FB_USER, 'password' );
 		await page.goto( editUrl( tennis.id ) );
 		await expect( page.getByText( 'Sorry, you are not allowed to edit this item.' ) ).toBeVisible();
 	} );
@@ -72,18 +57,18 @@ test.describe( 'Page Branches browser flows', () => {
 	test( 'E2E-3: Branch Editor cannot access Page Attributes controls available to administrators', async ( { page } ) => {
 		const football = await publishedPage( page.request, 'Football' );
 		const training = await publishedPage( page.request, 'Training', football.id );
-		await loginAs( page, FB_USER );
+		await loginAs( page, FB_USER, 'password' );
 		await page.goto( editUrl( training.id ) );
 		// Absence only means something once the editor has rendered.
 		await expect( page.frameLocator( 'iframe' ).locator( '.wp-block-post-title' ) ).toBeVisible();
 		await expect( page.getByText( 'Parent', { exact: true } ) ).toHaveCount( 0 );
-		await loginAs( page, ADMIN_USER, ADMIN_PASS );
+		await login( page );
 		await page.goto( editUrl( football.id ) );
 		await expect( page.getByText( 'Parent', { exact: true } ) ).toBeVisible();
 	} );
 
 	test( 'Branch Editor uploads an image with resized versions', async ( { page } ) => {
-		await loginAs( page, FB_USER );
+		await loginAs( page, FB_USER, 'password' );
 		await addSubpageFromTraining( page );
 		const title = page.frameLocator( 'iframe' ).locator( '.wp-block-post-title' );
 		await expect( title ).toBeVisible();
@@ -115,9 +100,13 @@ test.describe( 'Page Branches browser flows', () => {
 
 test.describe( 'JP Permissions for WordPress — smoke', () => {
 	test( 'the plugin is active and its Updates page loads', async ( { page } ) => {
-		await loginAs( page, ADMIN_USER, ADMIN_PASS );
+		await login( page );
 		await page.goto( '/wp-admin/plugins.php' );
-		await expect( page.locator( 'tr.active', { hasText: 'JP Permissions for WordPress' } ) ).toBeVisible();
+		// `:not(.plugin-update-tr)`: an available update adds a second, also `.active` row.
+		await expect(
+			page.locator( 'tr.active:not(.plugin-update-tr)', { hasText: 'JP Permissions for WordPress' } )
+		).toBeVisible();
+
 		await page.goto( '/wp-admin/options-general.php?page=jp-permissions-updates' );
 		await expect( page.getByLabel( 'GitHub Token' ) ).toBeVisible();
 	} );

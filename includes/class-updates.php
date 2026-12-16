@@ -26,8 +26,8 @@ final class Updates {
      * the unscoped Composer install is used instead.
      */
     private const PUC_FACTORIES = [
-        __NAMESPACE__ . '\\Vendor\\YahnisElsts\\PluginUpdateChecker\\v5\\PucFactory',
-        'YahnisElsts\\PluginUpdateChecker\\v5\\PucFactory',
+        __NAMESPACE__ . '\\Vendor\\YahnisElsts\\PluginUpdateChecker\\v6\\PucFactory',
+        'YahnisElsts\\PluginUpdateChecker\\v6\\PucFactory',
     ];
 
     public static function init(): void {
@@ -210,7 +210,7 @@ final class Updates {
     }
 
     /**
-     * Plugin Update Checker 5.x authenticates with HTTP Basic auth. GitHub
+     * Plugin Update Checker authenticates with HTTP Basic auth. GitHub
      * documents "Authorization: Bearer" for both classic and fine-grained
      * tokens, and it is what self::test_token() sends — so the update check and
      * the "Test token" button cannot disagree about whether a token works.
