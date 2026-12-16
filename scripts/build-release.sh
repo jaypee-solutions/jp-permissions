@@ -18,13 +18,13 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 SLUG="jp-permissions"
-PHP_SCOPER_VERSION="0.18.20"
+PHP_SCOPER_VERSION="0.19.0"
 
 # SHA-256 of the pinned php-scoper.phar. A version tag is not a content pin:
 # GitHub release assets can be replaced under an existing tag, and this PHAR
 # rewrites the code that ends up in the shipped ZIP. Bump it together with
 # PHP_SCOPER_VERSION; the build refuses to run on a mismatch.
-PHP_SCOPER_SHA256="5e35e4a89ea53b2c70a19bfa8a856e4f9080aa12eb13a5bce650bb69d08eb122"
+PHP_SCOPER_SHA256="4260a0fb3e66a5367ecf49e8a40addd5bd79e4717d554a293211e00768649844"
 
 "$ROOT_DIR/scripts/check-version.sh" "${1:-}"
 
@@ -40,13 +40,13 @@ rm -rf "$BUILD_DIR"
 mkdir -p "$DIST_DIR" "$STAGE_DIR"
 
 # ── Production files ─────────────────────────────────────────────────────────
-cp "$ROOT_DIR/$SLUG.php" "$DIST_DIR/"
-
-for path in README.md readme.txt LICENSE includes assets admin blocks languages; do
+# scripts/release-paths.txt is the one list of what ships; verify-release-zip.sh
+# checks the finished ZIP against it.
+while IFS= read -r path; do
 	if [[ -e "$ROOT_DIR/$path" ]]; then
 		cp -R "$ROOT_DIR/$path" "$DIST_DIR/"
 	fi
-done
+done < <(sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^$/d' "$ROOT_DIR/scripts/release-paths.txt")
 
 # WordPress loads compiled .mo catalogs at runtime. Compile them in the staged
 # release directory only, so the working tree never receives build artifacts.
@@ -152,10 +152,11 @@ composer install \
 if [[ -d "$STAGE_DIR/vendor" ]]; then
 	PHP_SCOPER="$(resolve_php_scoper)"
 
-	# php-scoper resolves the finder paths in scoper.inc.php relative to the
-	# working directory, so the staged copy has to be the one it runs in.
-	( cd "$STAGE_DIR" && "$PHP_SCOPER" add-prefix \
-		--config="$ROOT_DIR/scoper.inc.php" \
+	# Scoper 0.19 preserves paths relative to the config directory. Keep that
+	# root at the staged composer.json, not at the plugin checkout.
+	cp "$ROOT_DIR/scoper.inc.php" "$STAGE_DIR/"
+	( cd "$STAGE_DIR" && "$PHP_SCOPER" scope \
+		--config="$STAGE_DIR/scoper.inc.php" \
 		--output-dir="$SCOPED_DIR" \
 		--force --no-interaction --quiet )
 

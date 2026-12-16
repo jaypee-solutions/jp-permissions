@@ -1,5 +1,5 @@
 # Changes here will be overwritten by Copier
-_commit: v1.4.0
+_commit: v1.9.0
 _src_path: gh:jaypee-solutions/wp-plugin-template
 email: support@jaypee.solutions
 full_name: Jan-Peter Alten
@@ -10,5 +10,7 @@ plugin_description: JP Permissions for WordPress is a WordPress plugin.
 plugin_name: JP Permissions for WordPress
 plugin_slug: jp-permissions
 puc_update_url: https://github.com/jaypee-solutions/jp-permissions/
+test_locales: de_DE
 text_domain: jp-permissions
+uses_blocks: false
 wc_dependent: false

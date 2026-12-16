@@ -59,7 +59,7 @@ require $bootstrap_file;
 // PucFactory rebuilds these keys at runtime from strings that cannot include
 // the scoper prefix. Their resolved values must, however, be loadable scoped
 // classes.
-$factory = $prefix . '\\YahnisElsts\\PluginUpdateChecker\\v5\\PucFactory';
+$factory = $prefix . '\\YahnisElsts\\PluginUpdateChecker\\v6\\PucFactory';
 
 if ( ! class_exists( $factory ) ) {
 	$failures[] = sprintf( 'the scoped PUC factory %s is not loadable', $factory );

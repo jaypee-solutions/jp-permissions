@@ -14,8 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The composer image can lag the Alpine repositories (python3 r1 vs python3-ndbm r2), which makes `apk add gettext` fail on a file conflict.
       - name: Install gettext
-        run: apk add --no-cache gettext
+        run: apk upgrade --no-cache && apk add --no-cache gettext
 
       - name: Install Composer dependencies
         run: composer install --prefer-dist --no-progress
@@ -69,6 +70,9 @@ jobs:
           echo "path=${zips[0]}" >> "$GITHUB_OUTPUT"
           echo "name=$(basename "${zips[0]}")" >> "$GITHUB_OUTPUT"
 
+      - name: Verify the ZIP against the checkout
+        run: bash scripts/verify-release-zip.sh "${{ steps.zip.outputs.path }}"
+
       - name: Extract changelog section
         run: |
           version="${GITHUB_REF_NAME#v}"
@@ -83,7 +87,7 @@ jobs:
           fi
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           files: ${{ steps.zip.outputs.path }}
           body_path: release-notes.md

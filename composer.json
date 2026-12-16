@@ -11,7 +11,7 @@
     ],
     "require": {
         "php": ">=8.0",
-        "yahnis-elsts/plugin-update-checker": "^5.7"
+        "yahnis-elsts/plugin-update-checker": "^6.0"
     },
     "require-dev": {
         "phpunit/phpunit": "^9.6",
@@ -30,7 +30,7 @@
         "sort-packages": true
     },
     "scripts": {
-        "lint": "phpcs && scripts/check-test-seams.sh && scripts/check-i18n.sh && scripts/check-hook-names.sh",
+        "lint": "phpcs && scripts/check-test-seams.sh && scripts/check-i18n.sh && scripts/check-hook-names.sh && scripts/check-ignored-sources.sh && scripts/check-code-rules.sh && scripts/check-version.sh",
         "lint:fix": "phpcbf",
         "test": "phpunit",
         "build": "scripts/build-release.sh",
