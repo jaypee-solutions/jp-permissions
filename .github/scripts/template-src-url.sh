@@ -2,13 +2,16 @@
 set -euo pipefail
 
 file="${1:-.copier-answers.yml}"
-src="$(yq -r '._src_path // ""' "$file")"
-if [[ -z "$src" ]]; then
-  echo "::error::_src_path missing or empty in $file" >&2
-  exit 1
-fi
-if [[ ! "$src" =~ ^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
-  echo "::error::_src_path must be https://github.com/<owner>/<repo>, got: $src" >&2
-  exit 1
-fi
-printf '%s\n' "$src"
+# Compare JSON strings so embedded newlines cannot be stripped by the shell.
+# Never echo a rejected value: a malformed URL may contain credentials.
+repo='jaypee-solutions/wp-plugin-template'
+src="$(yq -o=json -I=0 '._src_path' "$file" 2>/dev/null)" || src=''
+case "$src" in
+  "\"gh:$repo\""|"\"https://github.com/$repo\""|"\"https://github.com/$repo.git\"")
+    printf 'https://github.com/%s.git\n' "$repo"
+    ;;
+  *)
+    echo '::error::Expected the JayPee wp-plugin-template GitHub source in .copier-answers.yml.' >&2
+    exit 1
+    ;;
+esac
